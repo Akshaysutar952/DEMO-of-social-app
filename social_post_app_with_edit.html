@@ -1,0 +1,588 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  :root {
+    --brand: #1D77FF;
+    --brand-dark: #1459CC;
+    --brand-soft: #EBF2FF;
+    --surface: #FFFFFF;
+    --surface2: #F7F8FA;
+    --surface3: #EFF1F5;
+    --border: #E4E7EE;
+    --text1: #0D1117;
+    --text2: #4B5563;
+    --text3: #9CA3AF;
+    --danger: #EF4444;
+    --success: #10B981;
+    --warning: #F59E0B;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 16px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #EFF1F5; min-height: 100vh; }
+  .app { max-width: 520px; margin: 0 auto; background: var(--surface2); min-height: 100vh; position: relative; }
+
+  .auth-screen { min-height: 100vh; display: flex; flex-direction: column; background: var(--surface); }
+  .auth-hero { background: linear-gradient(135deg, #1D77FF 0%, #0F4FCC 100%); padding: 52px 32px 40px; color: #fff; }
+  .auth-brand { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 6px; }
+  .auth-brand span { opacity: 0.7; font-weight: 400; }
+  .auth-tagline { font-size: 14px; opacity: 0.75; }
+  .auth-body { flex: 1; padding: 28px 24px 24px; }
+  .auth-tabs { display: flex; background: var(--surface2); border-radius: 10px; padding: 4px; margin-bottom: 24px; border: 1px solid var(--border); }
+  .auth-tabs button { flex: 1; padding: 9px; font-size: 14px; font-weight: 500; background: transparent; border: none; border-radius: 8px; cursor: pointer; color: var(--text3); transition: all 0.18s; }
+  .auth-tabs button.active { background: var(--surface); color: var(--text1); box-shadow: var(--shadow); }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 6px; letter-spacing: 0.04em; text-transform: uppercase; }
+  .field input { width: 100%; padding: 11px 14px; border: 1.5px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text1); font-size: 15px; outline: none; transition: border-color 0.18s; }
+  .field input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(29,119,255,0.12); }
+  .btn-brand { width: 100%; padding: 13px; background: var(--brand); color: #fff; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; transition: background 0.18s, transform 0.1s; margin-top: 4px; }
+  .btn-brand:hover { background: var(--brand-dark); }
+  .btn-brand:active { transform: scale(0.98); }
+  .auth-err { background: #FEF2F2; border: 1px solid #FECACA; color: #DC2626; border-radius: 8px; padding: 10px 14px; font-size: 13px; margin-bottom: 14px; display: none; }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 0 16px; height: 56px; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 30; }
+  .topbar-logo { font-size: 18px; font-weight: 700; color: var(--brand); letter-spacing: -0.3px; }
+  .topbar-right { display: flex; align-items: center; gap: 10px; }
+  .avatar-sm { width: 34px; height: 34px; border-radius: 50%; background: var(--brand); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0; }
+  .logout-link { font-size: 13px; color: var(--text3); background: none; border: none; cursor: pointer; padding: 4px 8px; border-radius: 6px; transition: background 0.15s, color 0.15s; }
+  .logout-link:hover { background: var(--surface3); color: var(--text2); }
+
+  .bnav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 520px; background: var(--surface); border-top: 1px solid var(--border); display: flex; z-index: 40; }
+  .bnav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 0 14px; background: none; border: none; cursor: pointer; font-size: 10px; font-weight: 600; color: var(--text3); letter-spacing: 0.04em; text-transform: uppercase; transition: color 0.15s; }
+  .bnav-btn.active { color: var(--brand); }
+  .bnav-icon { font-size: 22px; line-height: 1; }
+
+  .feed-wrap { padding: 0 0 80px; }
+  .post-card { background: var(--surface); border-bottom: 1px solid var(--border); padding: 16px 16px 12px; }
+  .post-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .post-av { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #fff; flex-shrink: 0; }
+  .post-av.c0 { background: linear-gradient(135deg,#667eea,#764ba2); }
+  .post-av.c1 { background: linear-gradient(135deg,#1D77FF,#06b6d4); }
+  .post-av.c2 { background: linear-gradient(135deg,#10b981,#059669); }
+  .post-av.c3 { background: linear-gradient(135deg,#f59e0b,#ef4444); }
+  .post-meta { flex: 1; }
+  .post-name { font-size: 14px; font-weight: 600; color: var(--text1); }
+  .post-time { font-size: 12px; color: var(--text3); }
+
+  /* 3-dot menu */
+  .post-menu-wrap { position: relative; }
+  .menu-btn { background: none; border: none; cursor: pointer; padding: 4px 8px; border-radius: 6px; color: var(--text3); font-size: 18px; line-height: 1; transition: background 0.15s; }
+  .menu-btn:hover { background: var(--surface2); color: var(--text2); }
+  .dropdown { position: absolute; right: 0; top: 32px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow-md); min-width: 140px; z-index: 50; overflow: hidden; display: none; }
+  .dropdown.open { display: block; }
+  .dd-item { display: flex; align-items: center; gap: 8px; padding: 11px 14px; font-size: 14px; cursor: pointer; color: var(--text1); border: none; background: none; width: 100%; text-align: left; transition: background 0.15s; }
+  .dd-item:hover { background: var(--surface2); }
+  .dd-item.danger { color: var(--danger); }
+  .dd-item.danger:hover { background: #FEF2F2; }
+
+  .post-text { font-size: 15px; line-height: 1.65; color: var(--text1); margin-bottom: 10px; }
+  .post-img { width: 100%; border-radius: 12px; margin-bottom: 10px; max-height: 320px; object-fit: cover; border: 1px solid var(--border); }
+
+  /* Inline edit mode */
+  .edit-box { width: 100%; border: 1.5px solid var(--brand); border-radius: 10px; padding: 10px 12px; font-size: 15px; line-height: 1.65; color: var(--text1); background: var(--surface2); resize: none; outline: none; font-family: inherit; margin-bottom: 10px; box-shadow: 0 0 0 3px rgba(29,119,255,0.1); }
+  .edit-actions { display: flex; gap: 8px; margin-bottom: 10px; }
+  .btn-save { padding: 8px 18px; background: var(--brand); color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; transition: background 0.18s; }
+  .btn-save:hover { background: var(--brand-dark); }
+  .btn-cancel { padding: 8px 14px; background: none; color: var(--text2); border: 1px solid var(--border); border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; transition: background 0.15s; }
+  .btn-cancel:hover { background: var(--surface2); }
+  .edited-tag { font-size: 11px; color: var(--text3); margin-left: 6px; }
+
+  .post-actions { display: flex; gap: 4px; padding-top: 4px; border-top: 1px solid var(--border); margin-top: 4px; }
+  .act-btn { display: flex; align-items: center; gap: 6px; background: none; border: none; font-size: 13px; font-weight: 500; color: var(--text2); cursor: pointer; padding: 8px 12px; border-radius: 8px; transition: background 0.15s, color 0.15s; flex: 1; justify-content: center; }
+  .act-btn:hover { background: var(--surface2); }
+  .act-btn.liked { color: var(--danger); }
+  .act-btn.liked:hover { background: #FEF2F2; }
+  .act-btn svg { width: 18px; height: 18px; }
+
+  .cmt-section { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); display: none; }
+  .cmt { display: flex; gap: 8px; margin-bottom: 8px; }
+  .cmt-av { width: 28px; height: 28px; border-radius: 50%; background: var(--surface3); display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: var(--text2); flex-shrink: 0; }
+  .cmt-bubble { background: var(--surface2); border-radius: 0 10px 10px 10px; padding: 7px 11px; flex: 1; }
+  .cmt-name { font-size: 12px; font-weight: 600; color: var(--text1); margin-bottom: 2px; }
+  .cmt-text { font-size: 13px; color: var(--text2); line-height: 1.5; }
+  .cmt-input-row { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+  .cmt-input { flex: 1; padding: 9px 12px; border: 1.5px solid var(--border); border-radius: 20px; background: var(--surface2); color: var(--text1); font-size: 13px; outline: none; transition: border-color 0.18s; }
+  .cmt-input:focus { border-color: var(--brand); background: var(--surface); }
+  .cmt-send { padding: 9px 16px; background: var(--brand); color: #fff; border: none; border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .cmt-send:hover { background: var(--brand-dark); }
+
+  .create-wrap { padding: 16px 16px 80px; }
+  .create-card { background: var(--surface); border-radius: 14px; border: 1px solid var(--border); padding: 16px; box-shadow: var(--shadow); }
+  .create-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .create-name { font-size: 14px; font-weight: 600; color: var(--text1); }
+  .create-ta { width: 100%; min-height: 100px; border: none; background: transparent; color: var(--text1); font-size: 15px; line-height: 1.65; resize: none; outline: none; font-family: inherit; }
+  .create-ta::placeholder { color: var(--text3); }
+  .create-divider { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+  .create-footer { display: flex; align-items: center; justify-content: space-between; }
+  .img-label { display: flex; align-items: center; gap: 6px; color: var(--text2); font-size: 13px; font-weight: 500; cursor: pointer; padding: 8px 12px; border-radius: 8px; transition: background 0.15s; }
+  .img-label:hover { background: var(--surface2); }
+  .img-label svg { width: 18px; height: 18px; color: var(--brand); }
+  .post-btn { padding: 9px 22px; background: var(--brand); color: #fff; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .post-btn:hover { background: var(--brand-dark); }
+  .img-preview-wrap { position: relative; margin-top: 12px; }
+  .img-preview { width: 100%; border-radius: 10px; max-height: 220px; object-fit: cover; border: 1px solid var(--border); }
+  .remove-img { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 50%; background: rgba(0,0,0,0.55); border: none; color: #fff; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+  .post-success { background: #D1FAE5; border: 1px solid #6EE7B7; color: #065F46; border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 500; margin-bottom: 12px; display: none; }
+
+  .profile-wrap { padding: 0 0 80px; }
+  .profile-banner { background: linear-gradient(135deg, #1D77FF 0%, #0F4FCC 100%); height: 100px; }
+  .profile-body { padding: 0 16px 24px; }
+  .profile-av-wrap { margin-top: -36px; margin-bottom: 12px; }
+  .profile-av-lg { width: 72px; height: 72px; border-radius: 50%; background: linear-gradient(135deg,#667eea,#764ba2); display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 700; color: #fff; border: 4px solid var(--surface); box-shadow: var(--shadow-md); }
+  .profile-name { font-size: 20px; font-weight: 700; color: var(--text1); }
+  .profile-email { font-size: 13px; color: var(--text3); margin-top: 2px; margin-bottom: 16px; }
+  .stats-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 20px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 10px; text-align: center; box-shadow: var(--shadow); }
+  .stat-num { font-size: 22px; font-weight: 700; color: var(--brand); }
+  .stat-lbl { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px; }
+  .section-title { font-size: 13px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; }
+  .empty-state { text-align: center; padding: 48px 20px; color: var(--text3); font-size: 14px; }
+  .empty-icon { font-size: 36px; margin-bottom: 10px; opacity: 0.5; }
+
+  /* Delete confirm overlay */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 100; display: none; align-items: center; justify-content: center; }
+  .overlay.open { display: flex; }
+  .confirm-box { background: var(--surface); border-radius: 16px; padding: 24px; width: 300px; box-shadow: var(--shadow-md); }
+  .confirm-title { font-size: 16px; font-weight: 700; color: var(--text1); margin-bottom: 8px; }
+  .confirm-desc { font-size: 14px; color: var(--text2); margin-bottom: 20px; line-height: 1.5; }
+  .confirm-btns { display: flex; gap: 10px; }
+  .btn-del { flex: 1; padding: 11px; background: var(--danger); color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .btn-del:hover { background: #DC2626; }
+  .btn-keep { flex: 1; padding: 11px; background: none; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; font-weight: 500; color: var(--text2); cursor: pointer; }
+  .btn-keep:hover { background: var(--surface2); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Auth -->
+  <div id="page-auth" class="screen active">
+    <div class="auth-screen">
+      <div class="auth-hero">
+        <div class="auth-brand">Social<span>Post</span></div>
+        <div class="auth-tagline">Connect. Share. Inspire.</div>
+      </div>
+      <div class="auth-body">
+        <div class="auth-tabs">
+          <button class="active" id="tab-login-btn" onclick="switchTab('login')">Sign In</button>
+          <button id="tab-signup-btn" onclick="switchTab('signup')">Sign Up</button>
+        </div>
+        <div id="auth-err" class="auth-err"></div>
+        <div id="form-login">
+          <div class="field"><label>Email</label><input type="email" id="login-email" placeholder="you@example.com" /></div>
+          <div class="field"><label>Password</label><input type="password" id="login-pass" placeholder="••••••••" /></div>
+          <button class="btn-brand" onclick="doLogin()">Sign In</button>
+        </div>
+        <div id="form-signup" style="display:none">
+          <div class="field"><label>Full Name</label><input type="text" id="signup-name" placeholder="Your name" /></div>
+          <div class="field"><label>Email</label><input type="email" id="signup-email" placeholder="you@example.com" /></div>
+          <div class="field"><label>Password</label><input type="password" id="signup-pass" placeholder="Min 6 characters" /></div>
+          <button class="btn-brand" onclick="doSignup()">Create Account</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="page-app" class="screen">
+    <div class="topbar">
+      <div class="topbar-logo">SocialPost</div>
+      <div class="topbar-right">
+        <div class="avatar-sm" id="hdr-avatar">?</div>
+        <button class="logout-link" onclick="doLogout()">Sign out</button>
+      </div>
+    </div>
+
+    <div id="view-feed" style="display:none"><div class="feed-wrap" id="feed-list"></div></div>
+    <div id="view-create" style="display:none">
+      <div class="create-wrap">
+        <div class="post-success" id="post-success">✓ Post shared successfully!</div>
+        <div class="create-card">
+          <div class="create-head">
+            <div class="avatar-sm" id="create-avatar">?</div>
+            <div class="create-name" id="create-name"></div>
+          </div>
+          <textarea class="create-ta" id="post-text" placeholder="What's on your mind?"></textarea>
+          <div id="img-preview-wrap" class="img-preview-wrap" style="display:none">
+            <img id="img-preview" class="img-preview" />
+            <button class="remove-img" onclick="removeImg()">✕</button>
+          </div>
+          <hr class="create-divider" />
+          <div class="create-footer">
+            <label class="img-label">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" stroke-width="1.8"/><circle cx="8.5" cy="8.5" r="1.5" stroke-width="1.8"/><path d="M21 15l-5-5L5 21" stroke-width="1.8" stroke-linecap="round"/></svg>
+              Photo
+              <input type="file" accept="image/*" id="img-file" style="display:none" onchange="previewImg(this)" />
+            </label>
+            <button class="post-btn" onclick="createPost()">Share</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="view-profile" style="display:none">
+      <div class="profile-wrap">
+        <div class="profile-banner"></div>
+        <div class="profile-body">
+          <div class="profile-av-wrap"><div class="profile-av-lg" id="prof-av">?</div></div>
+          <div class="profile-name" id="prof-name"></div>
+          <div class="profile-email" id="prof-email"></div>
+          <div class="stats-row">
+            <div class="stat-card"><div class="stat-num" id="s-posts">0</div><div class="stat-lbl">Posts</div></div>
+            <div class="stat-card"><div class="stat-num" id="s-likes">0</div><div class="stat-lbl">Likes</div></div>
+            <div class="stat-card"><div class="stat-num" id="s-cmts">0</div><div class="stat-lbl">Comments</div></div>
+          </div>
+          <div class="section-title">Your Posts</div>
+          <div id="my-posts"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bnav">
+      <button class="bnav-btn active" id="bnav-feed" onclick="showView('feed')">
+        <span class="bnav-icon">🏠</span>Home
+      </button>
+      <button class="bnav-btn" id="bnav-create" onclick="showView('create')">
+        <span class="bnav-icon">➕</span>Post
+      </button>
+      <button class="bnav-btn" id="bnav-profile" onclick="showView('profile')">
+        <span class="bnav-icon">👤</span>Profile
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete confirm modal -->
+<div class="overlay" id="del-overlay">
+  <div class="confirm-box">
+    <div class="confirm-title">Delete post?</div>
+    <div class="confirm-desc">This will permanently remove your post. This action cannot be undone.</div>
+    <div class="confirm-btns">
+      <button class="btn-keep" onclick="closeDelModal()">Cancel</button>
+      <button class="btn-del" onclick="confirmDelete()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DB = 'sp3_db';
+let S = { users:[], posts:[], me:null };
+let imgData = null;
+let pendingDeleteId = null;
+
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(DB)||'{}');
+    S.users = d.users||[];
+    S.posts = d.posts||seed();
+  } catch(e){ S.posts=seed(); }
+}
+function save(){ localStorage.setItem(DB,JSON.stringify({users:S.users,posts:S.posts})); }
+
+function seed(){
+  return [
+    {id:'p1',userId:'d1',userName:'Alex Johnson',text:'Just shipped my first open source project! The journey was long but absolutely worth every late night. 🚀',image:null,likes:['d2'],comments:[{userId:'d2',userName:'Sam Park',text:'Congrats! 🎉'}],createdAt:Date.now()-3600000,edited:false},
+    {id:'p2',userId:'d2',userName:'Sam Park',text:'Morning hike cleared my head completely. Nature is the best reset.',image:null,likes:[],comments:[],createdAt:Date.now()-7200000,edited:false},
+    {id:'p3',userId:'d3',userName:'Priya Singh',text:'Finished "Atomic Habits" — tiny changes, compounded daily. Highly recommend.',image:null,likes:['d1'],comments:[{userId:'d1',userName:'Alex Johnson',text:'One of my all-time favourites!'}],createdAt:Date.now()-86400000,edited:false}
+  ];
+}
+
+function hash(pw){ let h=0; for(let c of pw) h=(Math.imul(31,h)+c.charCodeAt(0))|0; return String(h); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function initials(n){ return (n||'?').split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2); }
+function ago(ts){
+  const d=Math.floor((Date.now()-ts)/1000);
+  if(d<60) return 'Just now';
+  if(d<3600) return Math.floor(d/60)+'m ago';
+  if(d<86400) return Math.floor(d/3600)+'h ago';
+  return Math.floor(d/86400)+'d ago';
+}
+function ci(uid){ return (uid.charCodeAt(uid.length-1)||0)%4; }
+
+function showErr(msg){ const e=document.getElementById('auth-err'); e.textContent=msg; e.style.display='block'; }
+function hideErr(){ document.getElementById('auth-err').style.display='none'; }
+
+function switchTab(t){
+  document.getElementById('form-login').style.display=t==='login'?'':'none';
+  document.getElementById('form-signup').style.display=t==='signup'?'':'none';
+  document.getElementById('tab-login-btn').classList.toggle('active',t==='login');
+  document.getElementById('tab-signup-btn').classList.toggle('active',t==='signup');
+  hideErr();
+}
+
+function doLogin(){
+  const email=document.getElementById('login-email').value.trim();
+  const pass=document.getElementById('login-pass').value;
+  if(!email||!pass) return showErr('Please fill in all fields');
+  const u=S.users.find(u=>u.email===email&&u.pw===hash(pass));
+  if(!u) return showErr('Invalid email or password');
+  S.me={id:u.id,name:u.name,email:u.email};
+  localStorage.setItem('sp3_me',JSON.stringify(S.me));
+  enterApp();
+}
+
+function doSignup(){
+  const name=document.getElementById('signup-name').value.trim();
+  const email=document.getElementById('signup-email').value.trim();
+  const pass=document.getElementById('signup-pass').value;
+  if(!name||!email||!pass) return showErr('Please fill in all fields');
+  if(pass.length<6) return showErr('Password must be at least 6 characters');
+  if(S.users.find(u=>u.email===email)) return showErr('Email already registered');
+  const u={id:'u'+Date.now(),name,email,pw:hash(pass)};
+  S.users.push(u); save();
+  S.me={id:u.id,name,email};
+  localStorage.setItem('sp3_me',JSON.stringify(S.me));
+  enterApp();
+}
+
+function doLogout(){
+  S.me=null; localStorage.removeItem('sp3_me');
+  document.getElementById('page-auth').classList.add('active');
+  document.getElementById('page-app').classList.remove('active');
+}
+
+function enterApp(){
+  document.getElementById('page-auth').classList.remove('active');
+  document.getElementById('page-app').classList.add('active');
+  const ini=initials(S.me.name);
+  document.getElementById('hdr-avatar').textContent=ini;
+  document.getElementById('create-avatar').textContent=ini;
+  document.getElementById('create-name').textContent=S.me.name;
+  showView('feed');
+}
+
+function showView(v){
+  ['feed','create','profile'].forEach(x=>{
+    document.getElementById('view-'+x).style.display=x===v?'':'none';
+    document.getElementById('bnav-'+x).classList.toggle('active',x===v);
+  });
+  closeAllMenus();
+  if(v==='feed') renderFeed();
+  if(v==='profile') renderProfile();
+}
+
+// Close all dropdowns when clicking outside
+document.addEventListener('click', function(e){
+  if(!e.target.closest('.post-menu-wrap')) closeAllMenus();
+});
+function closeAllMenus(){
+  document.querySelectorAll('.dropdown.open').forEach(d=>d.classList.remove('open'));
+}
+function toggleMenu(pid){
+  closeAllMenus();
+  const m=document.getElementById('menu-'+pid);
+  if(m) m.classList.toggle('open');
+}
+
+function renderFeed(){
+  const el=document.getElementById('feed-list');
+  const posts=[...S.posts].sort((a,b)=>b.createdAt-a.createdAt);
+  if(!posts.length){ el.innerHTML='<div class="empty-state"><div class="empty-icon">📭</div>No posts yet. Be the first to share!</div>'; return; }
+  el.innerHTML=posts.map(p=>postHTML(p)).join('');
+}
+
+function postHTML(p){
+  const isOwner = S.me && p.userId === S.me.id;
+  const liked = S.me && p.likes.includes(S.me.id);
+  const c = ci(p.userId);
+  const imgHtml = p.image ? `<img class="post-img" src="${p.image}" />` : '';
+  const editedTag = p.edited ? `<span class="edited-tag">(edited)</span>` : '';
+  const menuHtml = isOwner ? `
+    <div class="post-menu-wrap">
+      <button class="menu-btn" onclick="toggleMenu('${p.id}');event.stopPropagation()">···</button>
+      <div class="dropdown" id="menu-${p.id}">
+        <button class="dd-item" onclick="startEdit('${p.id}')">✏️ Edit post</button>
+        <button class="dd-item danger" onclick="openDelModal('${p.id}')">🗑️ Delete post</button>
+      </div>
+    </div>` : '';
+  const cmts = p.comments.map(c=>`
+    <div class="cmt">
+      <div class="cmt-av">${initials(c.userName)}</div>
+      <div class="cmt-bubble"><div class="cmt-name">${esc(c.userName)}</div><div class="cmt-text">${esc(c.text)}</div></div>
+    </div>`).join('');
+
+  return `<div class="post-card" id="pc-${p.id}">
+    <div class="post-head">
+      <div class="post-av c${c}">${initials(p.userName)}</div>
+      <div class="post-meta">
+        <div class="post-name">${esc(p.userName)}</div>
+        <div class="post-time">${ago(p.createdAt)}${editedTag}</div>
+      </div>
+      ${menuHtml}
+    </div>
+    <div id="view-mode-${p.id}">
+      ${p.text?`<div class="post-text">${esc(p.text)}</div>`:''}
+      ${imgHtml}
+    </div>
+    <div id="edit-mode-${p.id}" style="display:none">
+      <textarea class="edit-box" id="edit-ta-${p.id}" rows="4">${esc(p.text||'')}</textarea>
+      <div class="edit-actions">
+        <button class="btn-save" onclick="saveEdit('${p.id}')">Save changes</button>
+        <button class="btn-cancel" onclick="cancelEdit('${p.id}')">Cancel</button>
+      </div>
+      ${imgHtml}
+    </div>
+    <div class="post-actions">
+      <button class="act-btn${liked?' liked':''}" onclick="toggleLike('${p.id}')">
+        <svg fill="${liked?'currentColor':'none'}" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 21C12 21 3 14.5 3 8.5C3 5.42 5.42 3 8.5 3C10.24 3 11.91 3.81 13 5.09C14.09 3.81 15.76 3 17.5 3C20.58 3 23 5.42 23 8.5C23 14.5 14 21 12 21Z" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        ${p.likes.length} Like${p.likes.length!==1?'s':''}
+      </button>
+      <button class="act-btn" onclick="toggleCmt('${p.id}')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        ${p.comments.length} Comment${p.comments.length!==1?'s':''}
+      </button>
+    </div>
+    <div class="cmt-section" id="cs-${p.id}">
+      <div id="cl-${p.id}">${cmts}</div>
+      <div class="cmt-input-row">
+        <input class="cmt-input" id="ci-${p.id}" placeholder="Add a comment…" onkeydown="if(event.key==='Enter')addCmt('${p.id}')" />
+        <button class="cmt-send" onclick="addCmt('${p.id}')">Post</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ── Edit ──
+function startEdit(pid){
+  closeAllMenus();
+  document.getElementById('view-mode-'+pid).style.display='none';
+  document.getElementById('edit-mode-'+pid).style.display='';
+  const ta=document.getElementById('edit-ta-'+pid);
+  ta.focus();
+  ta.setSelectionRange(ta.value.length,ta.value.length);
+}
+
+function cancelEdit(pid){
+  document.getElementById('edit-mode-'+pid).style.display='none';
+  document.getElementById('view-mode-'+pid).style.display='';
+}
+
+function saveEdit(pid){
+  const ta=document.getElementById('edit-ta-'+pid);
+  const newText=ta.value.trim();
+  const p=S.posts.find(x=>x.id===pid); if(!p) return;
+  p.text=newText;
+  p.edited=true;
+  save();
+  // update view mode
+  const vm=document.getElementById('view-mode-'+pid);
+  const imgHtml=p.image?`<img class="post-img" src="${p.image}" />`:'';
+  vm.innerHTML=(newText?`<div class="post-text">${esc(newText)}</div>`:'')+imgHtml;
+  // update edited tag in time line
+  const timeEl=document.querySelector(`#pc-${pid} .post-time`);
+  if(timeEl && !timeEl.querySelector('.edited-tag')){
+    const span=document.createElement('span');
+    span.className='edited-tag'; span.textContent='(edited)';
+    timeEl.appendChild(span);
+  }
+  document.getElementById('edit-mode-'+pid).style.display='none';
+  vm.style.display='';
+}
+
+// ── Delete ──
+function openDelModal(pid){
+  closeAllMenus();
+  pendingDeleteId=pid;
+  document.getElementById('del-overlay').classList.add('open');
+}
+function closeDelModal(){
+  pendingDeleteId=null;
+  document.getElementById('del-overlay').classList.remove('open');
+}
+function confirmDelete(){
+  if(!pendingDeleteId) return;
+  S.posts=S.posts.filter(p=>p.id!==pendingDeleteId);
+  save();
+  const el=document.getElementById('pc-'+pendingDeleteId);
+  if(el){ el.style.transition='opacity 0.25s'; el.style.opacity='0'; setTimeout(()=>el.remove(),250); }
+  closeDelModal();
+  renderProfile();
+}
+
+function toggleLike(pid){
+  if(!S.me) return;
+  const p=S.posts.find(x=>x.id===pid); if(!p) return;
+  const i=p.likes.indexOf(S.me.id);
+  if(i>=0) p.likes.splice(i,1); else p.likes.push(S.me.id);
+  save();
+  const el=document.getElementById('pc-'+pid); if(!el) return;
+  const liked=p.likes.includes(S.me.id);
+  const btn=el.querySelector('.act-btn');
+  btn.className='act-btn'+(liked?' liked':'');
+  btn.querySelector('svg').setAttribute('fill',liked?'currentColor':'none');
+  btn.lastChild.textContent=' '+p.likes.length+' Like'+(p.likes.length!==1?'s':'');
+}
+
+function toggleCmt(pid){
+  const el=document.getElementById('cs-'+pid);
+  el.style.display=el.style.display==='block'?'none':'block';
+  if(el.style.display==='block') document.getElementById('ci-'+pid).focus();
+}
+
+function addCmt(pid){
+  if(!S.me) return;
+  const inp=document.getElementById('ci-'+pid);
+  const text=inp.value.trim(); if(!text) return;
+  const p=S.posts.find(x=>x.id===pid); if(!p) return;
+  const cmt={userId:S.me.id,userName:S.me.name,text};
+  p.comments.push(cmt); save();
+  inp.value='';
+  const list=document.getElementById('cl-'+pid);
+  const div=document.createElement('div');
+  div.className='cmt';
+  div.innerHTML=`<div class="cmt-av">${initials(cmt.userName)}</div><div class="cmt-bubble"><div class="cmt-name">${esc(cmt.userName)}</div><div class="cmt-text">${esc(cmt.text)}</div></div>`;
+  list.appendChild(div);
+  const btns=document.querySelectorAll('#pc-'+pid+' .act-btn');
+  if(btns[1]) btns[1].innerHTML=`<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> ${p.comments.length} Comment${p.comments.length!==1?'s':''}`;
+}
+
+function previewImg(inp){
+  const f=inp.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=e=>{ imgData=e.target.result; const el=document.getElementById('img-preview'); el.src=imgData; document.getElementById('img-preview-wrap').style.display=''; };
+  r.readAsDataURL(f);
+}
+function removeImg(){
+  imgData=null;
+  document.getElementById('img-preview-wrap').style.display='none';
+  document.getElementById('img-file').value='';
+}
+function createPost(){
+  const text=document.getElementById('post-text').value.trim();
+  if(!text&&!imgData) return;
+  const p={id:'p'+Date.now(),userId:S.me.id,userName:S.me.name,text,image:imgData,likes:[],comments:[],createdAt:Date.now(),edited:false};
+  S.posts.unshift(p); save();
+  document.getElementById('post-text').value='';
+  removeImg();
+  const suc=document.getElementById('post-success');
+  suc.style.display='';
+  setTimeout(()=>suc.style.display='none',2500);
+}
+
+function renderProfile(){
+  if(!S.me) return;
+  document.getElementById('prof-name').textContent=S.me.name;
+  document.getElementById('prof-email').textContent=S.me.email;
+  document.getElementById('prof-av').textContent=initials(S.me.name);
+  const mine=S.posts.filter(p=>p.userId===S.me.id);
+  const likesGiven=S.posts.reduce((a,p)=>a+(p.likes.includes(S.me.id)?1:0),0);
+  const cmtsGiven=S.posts.reduce((a,p)=>a+p.comments.filter(c=>c.userId===S.me.id).length,0);
+  document.getElementById('s-posts').textContent=mine.length;
+  document.getElementById('s-likes').textContent=likesGiven;
+  document.getElementById('s-cmts').textContent=cmtsGiven;
+  const el=document.getElementById('my-posts');
+  el.innerHTML=mine.length?mine.sort((a,b)=>b.createdAt-a.createdAt).map(p=>postHTML(p)).join(''):'<div class="empty-state"><div class="empty-icon">✏️</div>You haven\'t posted anything yet.</div>';
+}
+
+function init(){
+  load();
+  const saved=localStorage.getItem('sp3_me');
+  if(saved){ S.me=JSON.parse(saved); enterApp(); }
+}
+init();
+</script>
+</body>
+</html>
